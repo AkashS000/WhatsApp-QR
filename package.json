@@ -4,7 +4,7 @@
   "description": "24/7 WhatsApp Linked-Device E-Bill & Feedback Bridge for Roast & Crumb POS",
   "main": "server.js",
   "scripts": {
-   postinstall": "npx puppeteer browsers install chrome"
+   "postinstall": "npx puppeteer browsers install chrome"
     "start": "node server.js"
   },
   "engines": {
