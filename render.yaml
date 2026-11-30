@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: roast-and-crumb-whatsapp
+    runtime: node
+    plan: free
+    buildCommand: npm install && npx puppeteer browsers install chrome
+    startCommand: node server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: FIREBASE_DB_URL
+        value: https://cafe-be13a-default-rtdb.firebaseio.com
+      - key: FIREBASE_API_KEY
+        value: AIzaSyCnxPHJw5pdL7NxqO3T9Roj6rgYnFuwfQg
