@@ -54,7 +54,6 @@ async function syncBridgeStatus() {
   await fbPut('cafe_pos/whatsapp_bridge_status', bridgeState);
 }
 
-// Keep heartbeat alive every 8 seconds so the website never drops the QR
 setInterval(syncBridgeStatus, 8000);
 
 function createBillPdfBase64(bill) {
@@ -88,30 +87,28 @@ function createBillPdfBase64(bill) {
 }
 
 const client = new Client({
-  authStrategy: new LocalAuth({ dataPath: './.wwebjs_auth' }),
+  authStrategy: new LocalAuth({ clientId: 'roast-crumb-pos', dataPath: './.wwebjs_auth' }),
   puppeteer: {
-    headless: true,
-    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
+    headless: 'new',
     args: [
       '--no-sandbox',
       '--disable-setuid-sandbox',
       '--disable-dev-shm-usage',
-      '--disable-accelerated-2d-canvas',
+      '--disable-gpu',
       '--no-first-run',
       '--no-zygote',
-      '--single-process',
-      '--disable-gpu'
+      '--single-process'
     ]
   }
 });
 
 client.on('qr', async (qr) => {
-  console.log('New QR Generated for Link Device');
+  console.log('QR Generated');
   bridgeState = {
     online: false,
     qrCode: qr,
     phoneNumber: '',
-    statusText: 'QR Ready - Scan in Admin POS',
+    statusText: 'QR Ready - Scan Now',
     lastSeen: Date.now()
   };
   await syncBridgeStatus();
@@ -119,7 +116,7 @@ client.on('qr', async (qr) => {
 
 client.on('ready', async () => {
   const wid = client.info && client.info.wid ? client.info.wid.user : '';
-  console.log('WhatsApp Linked Successfully:', wid);
+  console.log('WhatsApp Ready:', wid);
   bridgeState = {
     online: true,
     qrCode: '',
@@ -130,20 +127,30 @@ client.on('ready', async () => {
   await syncBridgeStatus();
 });
 
-client.on('disconnected', async (reason) => {
-  console.log('WhatsApp Disconnected:', reason);
+client.on('auth_failure', async (msg) => {
+  console.error('Auth Failure:', msg);
   bridgeState = {
     online: false,
     qrCode: '',
     phoneNumber: '',
-    statusText: 'Disconnected - Reinitializing...',
+    statusText: 'Auth Failed - Resetting...',
+    lastSeen: Date.now()
+  };
+  await syncBridgeStatus();
+});
+
+client.on('disconnected', async () => {
+  bridgeState = {
+    online: false,
+    qrCode: '',
+    phoneNumber: '',
+    statusText: 'Disconnected - Restarting...',
     lastSeen: Date.now()
   };
   await syncBridgeStatus();
   client.initialize();
 });
 
-// Capture 1-5 Star Replies on WhatsApp
 client.on('message', async (msg) => {
   const body = (msg.body || '').trim();
   if (/^[1-5]$/.test(body)) {
@@ -172,7 +179,6 @@ client.on('message', async (msg) => {
   }
 });
 
-// Poll WhatsApp PDF Queue every 4 seconds
 setInterval(async () => {
   if (!bridgeState.online) return;
   const queue = await fbGet('cafe_pos/whatsapp_queue');
@@ -194,32 +200,16 @@ setInterval(async () => {
 
         await fbPatch(`cafe_pos/whatsapp_queue/${jobId}`, { status: 'sent', sentAt: Date.now() });
       } catch (err) {
-        console.error('Failed to send WA message:', err);
+        console.error('Send Error:', err);
         await fbPatch(`cafe_pos/whatsapp_queue/${jobId}`, { status: 'pending' });
       }
     }
   }
 }, 4000);
 
-// Health & Wake-Up Endpoint for Website
 app.get('/', (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.json({ ok: true, bridge: bridgeState });
 });
 
-app.get('/reset-session', async (req, res) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  try {
-    await client.logout();
-  } catch (e) {}
-  bridgeState = { online: false, qrCode: '', phoneNumber: '', statusText: 'Resetting QR...', lastSeen: Date.now() };
-  await syncBridgeStatus();
-  client.initialize();
-  res.json({ ok: true, message: 'Session reset triggered. New QR coming shortly.' });
-});
-
-app.listen(PORT, async () => {
-  console.log(`Bridge server running on port ${PORT}`);
-  await syncBridgeStatus();
-  client.initialize();
-});
+app.get('/reset-session', async (req,
