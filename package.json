@@ -8,6 +8,7 @@
   "dependencies": {
     "express": "^4.19.2",
     "pdfkit": "^0.15.0",
+    "puppeteer": "^23.6.0",
     "whatsapp-web.js": "^1.26.0"
   }
 }
