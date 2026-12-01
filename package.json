@@ -1,16 +1,16 @@
 {
-  "name": "roast-and-crumb-whatsapp-bridge",
-  "version": "2.1.0",
-  "description": "24/7 WhatsApp Linked-Device E-Bill & Feedback Bridge for Roast & Crumb POS",
+  "name": "roast-crumb-whatsapp-bridge",
+  "version": "1.0.0",
+  "description": "WhatsApp Web Bridge for Roast & Crumb Cafe POS on Render",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
-  "engines": {
-    "node": ">=20.0.0"
-  },
   "dependencies": {
     "express": "^4.19.2",
-    "whatsapp-web.js": "^1.26.1-alpha.3"
+    "whatsapp-web.js": "^1.26.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }
